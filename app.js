@@ -43,7 +43,6 @@ async function ensureUser(uid, name) {
   return snap.data();
 }
 auth.onAuthStateChanged(async (u) => {
-  console.log('AUTH', u && u.uid);
   try {
     if (!u) { me = null; show('auth'); return; }
     meUid = u.uid;
@@ -102,7 +101,6 @@ async function ensureSeed() {
 
 /* ---------- router ---------- */
 function show(v) {
-  console.log('SHOW', v, 'exists=' + !!document.getElementById('view-' + v));
   ['auth', 'home', 'room', 'moments', 'me', 'ai'].forEach(x => $('#view-' + x).classList.add('hidden'));
   $('#view-' + v).classList.remove('hidden');
   $('#nav').classList.toggle('hidden', v === 'auth');
@@ -110,7 +108,6 @@ function show(v) {
 }
 function cleanup() { unsubs.forEach(f => { try { f(); } catch (e) { } }); unsubs = []; roomRef = null; }
 async function route() {
-  console.log('ROUTE', location.hash, 'me=' + !!me);
   if (!me) return show('auth');
   cleanup();
   const h = location.hash || '#/home';
@@ -165,7 +162,7 @@ async function openRoom(id) {
   if (!snap.exists) { toast('الغرفة مش موجودة'); return location.hash = '#/home'; }
   const room = { id, ...snap.data() };
   currentRoom = room; roomRef = db.collection('rooms').doc(id);
-  const isHost = room.hostId === meUid;
+  const isHost = room.hostId === meUid || (room.hostId === 'official' && me && me.role === 'admin');
   $('#room-title').textContent = room.title;
   $('#room-sub').textContent = `${LEVELS[room.level] || ''} · ${room.topic || 'محادثة'} · 8 كراسي`;
   $('#room-state').textContent = room.status === 'live' ? 'live' : timeOf(room.startsAt);
