@@ -49,7 +49,7 @@ auth.onAuthStateChanged(async (u) => {
   const snap = await ref.get();
   me = snap.exists ? snap.data() : await ensureUser(u.uid, u.displayName || (u.email || '').split('@')[0]);
   ref.onSnapshot(s => { if (s.exists) me = s.data(); });
-  await ensureSeed();
+  try { await ensureSeed(); } catch (e) { console.warn('seed', e); }
   route();
 });
 $('#logout').onclick = async () => { await auth.signOut(); location.hash = '#/home'; };
