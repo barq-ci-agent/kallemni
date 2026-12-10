@@ -69,22 +69,33 @@ window.addEventListener('error', (ev) => {
 $('#logout').onclick = async () => { await auth.signOut(); location.hash = '#/home'; };
 
 /* ---------- seed: fixed daily sessions so the app never opens empty ---------- */
+const SESSIONS = [
+  { id: 's_welcome', title: 'غرفة الترحيب — اتكلم من أول يوم', topic: 'محادثة يومية', level: 'beginner', status: 'live', hour: null },
+  { id: 's_2100', title: 'English for work — مقابلات وشغل', topic: 'مقابلة عمل', level: 'intermediate', status: 'scheduled', hour: 21 },
+  { id: 's_2200', title: 'نطق صح — Pronunciation clinic', topic: 'نطق', level: 'beginner', status: 'scheduled', hour: 22 },
+  { id: 's_2300', title: 'Free talk — كلام مفتوح', topic: 'سفر', level: 'advanced', status: 'scheduled', hour: 23 }
+];
 async function ensureSeed() {
-  const flag = db.collection('config').doc('seed_v1');
+  const flag = db.collection('config').doc('seed_v2');
   const s = await flag.get();
   if (s.exists) return;
   const now = new Date();
-  const at = (h, m) => { const d = new Date(now); d.setHours(h, m, 0, 0); return d; };
-  const sessions = [
-    { title: 'غرفة الترحيب — اتكلم من أول يوم', topic: 'محادثة يومية', level: 'beginner', status: 'live', startsAt: at(now.getHours(), 0), official: true },
-    { title: 'English for work — مقابلات وشغل', topic: 'مقابلة عمل', level: 'intermediate', status: 'scheduled', startsAt: at(21, 0), official: true },
-    { title: 'نطق صح — Pronunciation clinic', topic: 'نطق', level: 'beginner', status: 'scheduled', startsAt: at(22, 0), official: true },
-    { title: 'Free talk — كلام مفتوح', topic: 'سفر', level: 'advanced', status: 'scheduled', startsAt: at(23, 0), official: true }
-  ];
-  for (const s2 of sessions) {
-    const ref = db.collection('rooms').doc();
-    await ref.set({ ...s2, hostId: 'official', hostName: 'كلمني', seatCount: 8, listenerCap: 20, createdAt: firebase.firestore.FieldValue.serverTimestamp(), startsAt: firebase.firestore.Timestamp.fromDate(s2.startsAt) });
-    await ref.collection('messages').add({ uid: 'official', name: 'كلمني', kind: 'system', body: 'أهلًا بيك 👋 الغرفة دي للتدريب. اضغط «اطلب الكلام» لما تكون جاهز.', createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+  for (const it of SESSIONS) {
+    const ref = db.collection('rooms').doc(it.id);
+    const d = new Date(now);
+    if (it.hour !== null) d.setHours(it.hour, 0, 0, 0);
+    else d.setMinutes(0, 0, 0);
+    await ref.set({
+      title: it.title, topic: it.topic, level: it.level, status: it.status,
+      official: true, hostId: 'official', hostName: 'كلمني', seatCount: 8, listenerCap: 20,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+      startsAt: firebase.firestore.Timestamp.fromDate(d)
+    }, { merge: true });
+    await ref.collection('messages').doc('sys_hello').set({
+      uid: 'official', name: 'كلمني', kind: 'system',
+      body: 'أهلًا بيك 👋 الغرفة دي للتدريب. اضغط «اطلب الكلام» لما تكون جاهز.',
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    }, { merge: true });
   }
   await flag.set({ seededAt: firebase.firestore.FieldValue.serverTimestamp() });
 }

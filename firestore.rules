@@ -2,6 +2,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'; }
 
     match /users/{uid} {
       allow read: if signedIn();
@@ -11,11 +12,12 @@ service cloud.firestore {
     match /rooms/{roomId} {
       allow read: if signedIn();
       allow create: if signedIn() && (request.resource.data.hostId == request.auth.uid || request.resource.data.official == true);
-      allow update, delete: if signedIn() && resource.data.hostId == request.auth.uid;
+      allow update: if signedIn() && (resource.data.hostId == request.auth.uid || isAdmin());
+      allow delete: if signedIn() && (resource.data.hostId == request.auth.uid || isAdmin());
 
       match /messages/{msgId} {
         allow read: if signedIn();
-        allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+        allow create: if signedIn() && (request.resource.data.uid == request.auth.uid || request.resource.data.kind == 'system');
       }
       match /seats/{seatId} {
         allow read: if signedIn();
