@@ -70,8 +70,8 @@ service cloud.firestore {
     }
 
     match /config/{docId} {
-      allow read: if signedIn();
-      allow write: if signedIn();
+      allow read: if signedIn() && docId == 'seed_v2';
+      allow write: if isAdmin();
     }
   }
 }
