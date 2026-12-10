@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>كلمني — غرف صوتية لتعلم اللغات</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b1020">
+</head>
+<body>
+
+<!-- AUTH -->
+<section id="view-auth" class="view hidden">
+  <div class="auth">
+    <div class="logo" style="margin-bottom:22px"><span class="dot">🎙️</span> كلمني</div>
+    <h1>اتكلم إنجليزي من أول يوم</h1>
+    <p>غرف صوتية حقيقية مع ناس بتتعلم زيك، ومدرّب بيصحّح لك في نفس اللحظة. مجانًا.</p>
+    <div class="field"><label>الإيميل</label><input id="auth-email" type="email" placeholder="you@example.com" autocomplete="email"></div>
+    <div class="field"><label>الباسورد</label><input id="auth-pass" type="password" placeholder="••••••••" autocomplete="current-password"></div>
+    <div class="field" id="name-wrap"><label>اسمك في التطبيق</label><input id="auth-name" placeholder="مثال: أحمد" autocomplete="nickname"></div>
+    <button class="btn" id="auth-go">دخول</button>
+    <button class="btn ghost" onclick="guestLogin()" style="margin-top:10px">دخول سريع كضيف</button>
+    <button class="btn ghost" id="auth-toggle" style="margin-top:10px">معنديش حساب — سجّلني</button>
+    <div class="err" id="auth-err"></div>
+  </div>
+</section>
+
+<!-- HOME -->
+<section id="view-home" class="view hidden">
+  <div class="app">
+    <div class="top">
+      <div class="logo"><span class="dot">🎙️</span> كلمني</div>
+      <div class="chip" id="home-user">—</div>
+    </div>
+
+    <div class="hero">
+      <div class="mic">🗣️</div>
+      <h1 style="padding-right:56px">اتكلم بالكلام</h1>
+      <p style="padding-right:56px">ادخل غرفة، اسمع الأول، ولما تجهز اضغط «اطلب الكلام». حد هيصحّح لك وإنت بتتكلم.</p>
+    </div>
+
+    <div class="filters" id="filters">
+      <button class="f on" data-level="all">كل المستويات</button>
+      <button class="f" data-level="beginner">مبتدئ</button>
+      <button class="f" data-level="intermediate">متوسط</button>
+      <button class="f" data-level="advanced">متقدم</button>
+    </div>
+
+    <div class="sec"><h2>غرف شغالة دلوقتي</h2><span id="live-count"></span></div>
+    <div id="live-rooms"></div>
+
+    <div class="sec"><h2>مواعيد النهارده</h2><span>بتوقيت القاهرة</span></div>
+    <div id="sched-rooms"></div>
+
+    <div class="sec"><h2>ابدأ لوحدك</h2></div>
+    <div class="room" id="ai-room" style="border-color:rgba(43,176,255,.4)">
+      <div class="cover">🤖</div>
+      <div class="info">
+        <div class="t">اتكلم مع الكوتش</div>
+        <div class="m"><span>تدريب فردي بالكتابة والنطق</span></div>
+      </div>
+      <div class="pill live">شغال</div>
+    </div>
+  </div>
+</section>
+
+<!-- ROOM -->
+<section id="view-room" class="view hidden">
+  <div class="app">
+    <div class="roomtop">
+      <div class="back" id="room-back">→</div>
+      <div style="flex:1">
+        <h2 id="room-title">—</h2>
+        <div class="sub" id="room-sub">—</div>
+      </div>
+      <div class="pill live" id="room-state">live</div>
+    </div>
+
+    <div class="stage">
+      <div class="seats" id="seats"></div>
+    </div>
+
+    <div class="actions" id="room-actions">
+      <button class="btn" id="btn-hand">✋ اطلب الكلام</button>
+      <button class="btn ghost" id="btn-leave">خروج</button>
+    </div>
+
+    <div id="host-panel" class="hidden">
+      <div class="handlist" id="handlist"></div>
+    </div>
+
+    <div class="chat" id="chat"></div>
+    <div class="composer">
+      <input id="chat-input" placeholder="اكتب رسالة… دوس عليها تترجم">
+      <button id="chat-send">↑</button>
+    </div>
+    <div class="sub" style="text-align:center;padding:8px 0 4px;color:var(--dim);font-size:11px">اضغط على أي رسالة تترجمها فورًا</div>
+  </div>
+</section>
+
+<!-- MOMENTS -->
+<section id="view-moments" class="view hidden">
+  <div class="app">
+    <div class="top"><div class="logo"><span class="dot">💬</span> اللحظات</div><div class="chip">تصحيح من أهل اللغة</div></div>
+    <div class="card">
+      <textarea id="moment-input" rows="3" placeholder="اكتب جملة إنجليزي… والناس هتصحّحها لك"></textarea>
+      <button class="btn small" id="moment-post" style="margin-top:10px">انشر</button>
+    </div>
+    <div id="moments"></div>
+  </div>
+</section>
+
+<!-- ME -->
+<section id="view-me" class="view hidden">
+  <div class="app">
+    <div class="top"><div class="logo"><span class="dot">🙂</span> أنا</div><div class="chip" id="me-level">—</div></div>
+    <div class="card">
+      <div style="font-size:18px;font-weight:800;margin-bottom:2px" id="me-name">—</div>
+      <div class="sub" id="me-langs">—</div>
+      <div class="stats" style="margin-top:16px">
+        <div><div class="n" id="me-min">0</div><div class="l">دقيقة كلام</div></div>
+        <div><div class="n" id="me-streak">0</div><div class="l">يوم متواصل</div></div>
+        <div><div class="n" id="me-rank">—</div><div class="l">ترتيب الأسبوع</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div style="font-weight:700;margin-bottom:8px">دفتر التصحيحات</div>
+      <div id="notebook"><div class="empty">لسه مفيش تصحيحات — ادخل غرفة واتكلم</div></div>
+    </div>
+    <div class="card">
+      <div style="font-weight:700;margin-bottom:10px">الشارات</div>
+      <div id="me-badges"></div>
+    </div>
+    <div class="card">
+      <div class="li"><span>لغة بتتعلمها</span><b>إنجليزي</b></div>
+      <div class="li"><span>مستواك</span><b id="me-level2">—</b></div>
+      <div class="li"><span>خروج</span><button class="mini" id="logout">خروج</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- AI PRACTICE -->
+<section id="view-ai" class="view hidden">
+  <div class="app">
+    <div class="roomtop"><div class="back" id="ai-back">→</div><div><h2>الكوتش</h2><div class="sub">تدريب فردي</div></div></div>
+    <div class="card" style="line-height:1.9;font-size:13.5px">
+      اكتب جملة عربي وهتطلعلك بالإنجليزي مع طريقة النطق. اكتب إنجليزي وهقولك لو فيه تصحيح.
+    </div>
+    <div class="chat" id="ai-chat" style="height:340px"></div>
+    <div class="composer"><input id="ai-input" placeholder="اكتب هنا…"><button id="ai-send">↑</button></div>
+  </div>
+</section>
+
+<nav class="nav hidden" id="nav">
+  <a href="#/home" data-tab="home"><span class="i">🏠</span>الرئيسية</a>
+  <a href="#/moments" data-tab="moments"><span class="i">💬</span>اللحظات</a>
+  <a href="#/me" data-tab="me"><span class="i">🙂</span>أنا</a>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
