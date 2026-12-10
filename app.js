@@ -285,8 +285,8 @@ async function loadMoments() {
       const note = prompt('ملاحظة قصيرة (اختياري)') || '';
       await db.collection('moments').doc(d.id).collection('corrections').add({ uid: meUid, name: me.displayName || me.username, corrected: fixed, note: note, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
       if (m.uid && m.uid !== meUid) {
-        await db.collection('notebook').doc(m.uid).collection('items').add({
-          original: m.body || '', corrected: fixed, note: note,
+        await db.collection('notebook_items').add({
+          ownerUid: m.uid, original: m.body || '', corrected: fixed, note: note,
           fromUid: meUid, fromName: me.displayName || me.username,
           momentId: d.id, createdAt: firebase.firestore.FieldValue.serverTimestamp()
         }).catch(e => console.warn('notebook', e && e.code));
@@ -310,9 +310,9 @@ async function loadMePage() {
   const idx = top.docs.findIndex(d => d.id === meUid);
   $('#me-rank').textContent = idx >= 0 ? '#' + (idx + 1) : '—';
   const nb = $('#notebook'); nb.innerHTML = '';
-  const corr = await db.collection('notebook').doc(meUid).collection('items').orderBy('createdAt', 'desc').limit(20).get();
+  const corr = await db.collection('notebook_items').where('ownerUid', '==', meUid).limit(30).get();
   if (corr.empty) nb.innerHTML = '<div class="empty">لسه مفيش تصحيحات — ادخل غرفة واتكلم</div>';
-  else corr.docs.forEach(d => { const c = d.data(); nb.appendChild(el('div', 'li', `<span>${esc(c.original || '')} → <b style="color:var(--brand)">${esc(c.corrected)}</b></span><span style="color:var(--dim);font-size:11px">${esc(c.fromName || '')}</span>`)); });
+  else corr.docs.slice().sort((a, b) => ((b.data().createdAt && b.data().createdAt.seconds) || 0) - ((a.data().createdAt && a.data().createdAt.seconds) || 0)).forEach(d => { const c = d.data(); nb.appendChild(el('div', 'li', `<span>${esc(c.original || '')} → <b style="color:var(--brand)">${esc(c.corrected)}</b></span><span style="color:var(--dim);font-size:11px">${esc(c.fromName || '')}</span>`)); });
   const badges = [['🗣️', 'أول كلمة', 1], ['⏱️', 'عشر دقايق', 10], ['🎧', 'ساعة كلام', 60], ['🔥', 'أسبوع متواصل', 0]];
   const mb = $('#me-badges'); mb.innerHTML = '';
   badges.forEach(([i, n, min]) => mb.appendChild(el('span', 'badge', `${i} ${n}${(me.minutesSpoken || 0) >= min ? '' : ' 🔒'}`)));

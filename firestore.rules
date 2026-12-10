@@ -47,9 +47,9 @@ service cloud.firestore {
       }
     }
 
-    match /notebook/{uid}/{docId} {
+    match /notebook/{uid}/items/{itemId} {
       allow read: if signedIn();
-      allow create: if signedIn() && request.resource.data.fromUid == request.auth.uid;
+      allow create: if signedIn();
       allow update, delete: if signedIn() && request.auth.uid == uid;
     }
 
@@ -57,6 +57,11 @@ service cloud.firestore {
       allow read: if signedIn();
       allow create: if signedIn() && request.resource.data.by == request.auth.uid;
       allow update, delete: if isAdmin();
+    }
+
+    match /notebook_items/{itemId} {
+      allow read: if signedIn() && resource.data.ownerUid == request.auth.uid;
+      allow create: if signedIn() && request.resource.data.fromUid == request.auth.uid;
     }
 
     match /bans/{uid} {
