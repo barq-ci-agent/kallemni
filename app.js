@@ -282,7 +282,16 @@ async function loadMoments() {
     const btn = el('button', 'mini', 'صحّح'); btn.style.marginTop = '10px';
     btn.onclick = async () => {
       const fixed = prompt('اكتب الجملة الصح'); if (!fixed) return;
-      await db.collection('moments').doc(d.id).collection('corrections').add({ uid: meUid, name: me.displayName || me.username, corrected: fixed, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+      const note = prompt('ملاحظة قصيرة (اختياري)') || '';
+      await db.collection('moments').doc(d.id).collection('corrections').add({ uid: meUid, name: me.displayName || me.username, corrected: fixed, note: note, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+      if (m.uid && m.uid !== meUid) {
+        await db.collection('notebook').doc(m.uid).collection('items').add({
+          original: m.body || '', corrected: fixed, note: note,
+          fromUid: meUid, fromName: me.displayName || me.username,
+          momentId: d.id, createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        }).catch(e => console.warn('notebook', e && e.code));
+      }
+      toast('التصحيح راح لدفتر صاحب اللحظة');
       loadMoments();
     };
     card.appendChild(btn); box.appendChild(card);
