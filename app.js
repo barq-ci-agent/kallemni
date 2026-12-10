@@ -106,7 +106,7 @@ function show(v) {
   $('#nav').classList.toggle('hidden', v === 'auth');
   document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('on', a.dataset.tab === v));
 }
-function cleanup() { unsubs.forEach(f => { try { f(); } catch (e) { } }); unsubs = []; roomRef = null; }
+function cleanup() { unsubs.forEach(f => { try { f(); } catch (e) { } }); unsubs = []; roomRef = null; try { window.VOICE && VOICE.leave(); } catch (e) {} }
 async function route() {
   if (!me) return show('auth');
   cleanup();
@@ -168,7 +168,11 @@ async function openRoom(id) {
   $('#room-state').textContent = room.status === 'live' ? 'live' : timeOf(room.startsAt);
   $('#host-panel').classList.toggle('hidden', !isHost);
 
-  unsubs.push(roomRef.collection('seats').onSnapshot(s => renderSeats(s.docs.map(d => ({ i: d.id, ...d.data() })))));
+  unsubs.push(roomRef.collection('seats').onSnapshot(s => {
+    const rows = s.docs.map(d => ({ i: d.id, ...d.data() }));
+    renderSeats(rows);
+    try { window.VOICE && VOICE.sync(rows, meUid); } catch (e) {}
+  }));
   unsubs.push(roomRef.collection('messages').orderBy('createdAt').limitToLast(60).onSnapshot(s => {
     const box = $('#chat'); box.innerHTML = '';
     s.docs.forEach(d => box.appendChild(chatRow({ id: d.id, ...d.data() })));
@@ -176,6 +180,7 @@ async function openRoom(id) {
   }));
   unsubs.push(roomRef.collection('hands').onSnapshot(s => loadHands(s.docs.map(d => ({ uid: d.id, ...d.data() })))));
 
+  try { window.VOICE && VOICE.join(id); } catch (e) {}
   $('#btn-hand').onclick = askToSpeak;
   $('#btn-hand').disabled = false;
   $('#btn-hand').textContent = '✋ اطلب الكلام';
@@ -191,8 +196,12 @@ function renderSeats(seats) {
     const d = el('div', 'seat' + (s ? ' occupied' : '') + (s && s.uid === 'official' ? ' host' : ''));
     if (s) {
       const nm = s.name || '—';
-      d.innerHTML = `${s.uid === 'official' ? '<span class="tag">مضيف</span>' : ''}<div class="av">${esc(nm.slice(0, 2))}</div><div class="nm">${esc(nm)}</div><div class="mute">${s.muted ? '🔇' : '🎤'}</div>`;
-      if (s.uid === meUid) d.onclick = () => roomRef.collection('seats').doc(String(i)).delete();
+      d.innerHTML = `${s.uid === 'official' ? '<span class="tag">مضيف</span>' : ''}<div class="av">${esc(nm.slice(0, 2))}</div><div class="nm">${esc(nm)}</div><div class="mute">${s.muted ? '🔇' : '🎤'}</div>${s.uid === meUid ? '<div class="leave-seat">✖</div>' : ''}`;
+      if (s.uid === meUid) {
+        d.onclick = () => roomRef.collection('seats').doc(String(i)).update({ muted: !s.muted });
+        const x = d.querySelector('.leave-seat');
+        if (x) x.onclick = (ev) => { ev.stopPropagation(); roomRef.collection('seats').doc(String(i)).delete(); };
+      }
     } else {
       d.innerHTML = `<div class="av" style="opacity:.35">＋</div><div class="nm">فاضي</div>`;
       d.onclick = () => toast('اضغط «اطلب الكلام» والمضيف هيقبلك');

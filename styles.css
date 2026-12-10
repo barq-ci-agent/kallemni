@@ -122,3 +122,12 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--brand2)}
 
 .toast{position:fixed;bottom:92px;right:50%;transform:translateX(50%);background:#0f1a30;border:1px solid var(--line);color:var(--txt);padding:10px 16px;border-radius:12px;font-size:12.5px;z-index:50;opacity:0;transition:.25s;pointer-events:none}
 .toast.show{opacity:1}
+
+/* ---------- voice ---------- */
+.voice-row{display:flex;justify-content:center;margin:-4px 0 10px}
+.voice-state{font-size:12px;padding:4px 12px;border-radius:999px;background:#131a2b;color:#8ea0c0;border:1px solid #1e2a44}
+.voice-state.on{color:#3ddc97;border-color:#1f5c45;background:#0f2a22}
+.voice-state.off{color:#e0777a;border-color:#5c2b2e;background:#2a1416}
+.voice-state.wait{color:#e0c877;border-color:#5c522b;background:#2a2414}
+.seat{position:relative}
+.leave-seat{position:absolute;top:6px;left:6px;width:18px;height:18px;border-radius:50%;background:#2a1416;color:#e0777a;font-size:10px;line-height:18px;text-align:center;cursor:pointer}
