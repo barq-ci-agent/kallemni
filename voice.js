@@ -1,8 +1,9 @@
 /* كلمني — طبقة الصوت (ZEGOCLOUD Express Web SDK)
-   التوكن بيتولد في المتصفح بنفس خوارزمية token04 الرسمية، والسر محفوظ في Firestore. */
+   التوكن بيجي من Worker قصير العمر (kallemni-token) والسر مش موجود في المتصفح ولا في قاعدة البيانات. */
 window.VOICE = (function () {
   const SDK_URL = 'https://cdn.jsdelivr.net/npm/zego-express-engine-webrtc@3.13.0/ZegoExpressWebRTC.js';
-  let cfg = null, zg = null, roomId = null, myStream = null, myStreamId = null;
+  const TOKEN_URL = 'https://kallemni-token.midoarbl24.workers.dev/';
+  let zg = null, joined = null, roomId = null, myStream = null, myStreamId = null;
   const playing = {};      // uid -> audio element
   const statusEl = () => document.getElementById('voice-state');
 
@@ -11,13 +12,6 @@ window.VOICE = (function () {
     if (!el) return;
     el.textContent = txt;
     el.className = 'voice-state' + (cls ? ' ' + cls : '');
-  }
-
-  async function getConfig() {
-    if (cfg) return cfg;
-    const s = await db.collection('config').doc('voice').get();
-    cfg = s.exists ? s.data() : null;
-    return cfg;
   }
 
   function loadSdk() {
@@ -31,48 +25,30 @@ window.VOICE = (function () {
     });
   }
 
-  async function token04(appId, userId, secret, eff) {
-    const ctime = Math.floor(Date.now() / 1000);
-    const expire = ctime + eff;
-    const payload = JSON.stringify({
-      app_id: appId, user_id: userId,
-      nonce: Math.floor(Math.random() * 90000000),
-      ctime: ctime, expire: expire, payload: ''
+  async function fetchToken(rid) {
+    const u = firebase.auth().currentUser;
+    if (!u) throw new Error('signed out');
+    const idt = await u.getIdToken();
+    const r = await fetch(TOKEN_URL + '?room=' + encodeURIComponent(rid), {
+      headers: { Authorization: 'Bearer ' + idt }
     });
-    const enc = new TextEncoder();
-    const ch = '0123456789abcdefghijklmnopqrstuvwxyz';
-    let nonce = '';
-    for (let i = 0; i < 12; i++) nonce += ch[Math.floor(Math.random() * ch.length)];
-    const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'AES-GCM' }, false, ['encrypt']);
-    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: enc.encode(nonce), tagLength: 128 }, key, enc.encode(payload)));
-    const buf = new Uint8Array(24 + ct.length + 1);
-    const dv = new DataView(buf.buffer);
-    dv.setBigInt64(0, BigInt(expire));
-    dv.setInt16(8, nonce.length);
-    buf.set(enc.encode(nonce), 10);
-    dv.setInt16(22, ct.length);
-    buf.set(ct, 24);
-    buf[24 + ct.length] = 1;
-    let s = '';
-    for (let i = 0; i < buf.length; i++) s += String.fromCharCode(buf[i]);
-    return '04' + btoa(s);
+    if (!r.ok) throw new Error('token ' + r.status);
+    return r.json();
   }
 
   const streamIdFor = (uid) => 'k_' + roomId + '_' + uid;
 
-  async function join(rid) {
+  async function join(rid, uid) {
     if (!rid || joined === rid) return;
     try {
       leave();
       roomId = rid;
       setStatus('بنجهّز الصوت…', 'wait');
-      const c = await getConfig();
-      if (!c || !c.appId || !c.serverSecret) { setStatus('الصوت مش متظبط', 'off'); return; }
       await loadSdk();
-      const appId = Number(c.appId);
-      const token = await token04(appId, meUid, c.serverSecret, 3600);
-      zg = new window.ZegoExpressEngine(appId, c.server || '');
-      await zg.loginRoom(rid, token, { userID: meUid, userName: (me && (me.displayName || me.username)) || 'مستخدم' }, { userUpdate: true });
+      const t = await fetchToken(rid);
+      const appId = Number(t.appId);
+      zg = new window.ZegoExpressEngine(appId, t.server || '');
+      await zg.loginRoom(rid, t.token, { userID: uid, userName: (me && (me.displayName || me.username)) || 'مستخدم' }, { userUpdate: true });
       joined = rid;
       setStatus('🔊 الصوت متصل', 'on');
     } catch (e) {
@@ -89,11 +65,11 @@ window.VOICE = (function () {
     myStream = null; myStreamId = null;
   }
 
-  async function publishMine(muted) {
+  async function publishMine(uid, muted) {
     if (!zg || !joined) return;
     if (!myStream) {
       myStream = await zg.createStream({ camera: { video: false }, microphone: { audio: true } });
-      myStreamId = streamIdFor(meUid);
+      myStreamId = streamIdFor(uid);
       zg.startPublishingStream(myStreamId, myStream);
     }
     try { zg.mutePublishStreamAudio(!!muted); } catch (e) {}
@@ -120,9 +96,9 @@ window.VOICE = (function () {
 
   /* بيتنادى كل مرة الكراسي بتتغير */
   async function sync(seats, uid) {
-    if (!zg || !joined) return;
+    if (!zg || !joined || !uid) return;
     const mine = (seats || []).find(s => s.uid === uid);
-    if (mine) { try { await publishMine(mine.muted); } catch (e) { console.warn('pub', e && e.message); } }
+    if (mine) { try { await publishMine(uid, mine.muted); } catch (e) { console.warn('pub', e && e.message); } }
     else await stopMine();
     const seated = new Set((seats || []).map(s => s.uid).filter(u => u && u !== uid));
     seated.forEach(u => playUid(u));
