@@ -180,7 +180,7 @@ async function openRoom(id) {
   }));
   unsubs.push(roomRef.collection('hands').onSnapshot(s => loadHands(s.docs.map(d => ({ uid: d.id, ...d.data() })))));
 
-  try { window.VOICE && VOICE.join(id); } catch (e) {}
+  try { window.VOICE && VOICE.join(id, meUid); } catch (e) {}
   $('#btn-hand').onclick = askToSpeak;
   $('#btn-hand').disabled = false;
   $('#btn-hand').textContent = '✋ اطلب الكلام';
