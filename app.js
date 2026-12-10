@@ -43,14 +43,27 @@ async function ensureUser(uid, name) {
   return snap.data();
 }
 auth.onAuthStateChanged(async (u) => {
-  if (!u) { me = null; show('auth'); return; }
-  meUid = u.uid;
-  const ref = db.collection('users').doc(u.uid);
-  const snap = await ref.get();
-  me = snap.exists ? snap.data() : await ensureUser(u.uid, u.displayName || (u.email || '').split('@')[0]);
-  ref.onSnapshot(s => { if (s.exists) me = s.data(); });
-  try { await ensureSeed(); } catch (e) { console.warn('seed', e); }
-  route();
+  try {
+    if (!u) { me = null; show('auth'); return; }
+    meUid = u.uid;
+    const ref = db.collection('users').doc(u.uid);
+    let snap = null;
+    try { snap = await ref.get(); } catch (e) { console.warn('profile read', e.code); }
+    if (snap && snap.exists) me = snap.data();
+    else {
+      try { me = await ensureUser(u.uid, u.displayName || (u.email || '').split('@')[0]); }
+      catch (e) { me = { displayName: u.displayName || 'مستخدم', level: 'beginner', minutesSpoken: 0, streak: 0 }; }
+    }
+    route();
+    ensureSeed().catch((e) => console.warn('seed', e && e.code));
+    try { ref.onSnapshot(s => { if (s.exists) me = s.data(); }, () => {}); } catch (e) {}
+  } catch (e) {
+    console.error('auth init failed', e);
+    show('auth');
+  }
+});
+window.addEventListener('error', (ev) => {
+  try { if (!document.querySelector('.view:not(.hidden)')) show('auth'); } catch (e) {}
 });
 $('#logout').onclick = async () => { await auth.signOut(); location.hash = '#/home'; };
 
